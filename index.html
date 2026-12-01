@@ -30,6 +30,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .hero-fallback{position:absolute;inset:0;display:flex;align-items:flex-end;background:radial-gradient(ellipse at 70% 30%,#591322,#171016 45%,#09090b 80%)}.hero-fallback .hero-copy{padding-bottom:110px}
 .page-width{width:min(1320px,91%);margin-left:auto;margin-right:auto}.quick-strip{display:flex;gap:9px;overflow-x:auto;padding:21px 0 4px;scrollbar-width:none}.quick-strip::-webkit-scrollbar{display:none}.quick-chip{flex:none;border:1px solid var(--line);border-radius:30px;padding:9px 17px;background:#141419;color:#bcbcc5;font-size:11px;font-weight:700;transition:.2s}.quick-chip.selected,.quick-chip:hover{background:#311018;border-color:#8e1c30;color:#fff}
 .search-panel{display:none;padding:24px 0 4px}.search-panel.open{display:block}.search-box{height:50px;max-width:650px;border:1px solid #34343c;background:#141419;border-radius:10px;display:flex;align-items:center;padding:0 15px;gap:12px}.search-symbol{font-size:27px;color:#999}.search-box input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-size:14px}.search-box input::placeholder{color:#777}.search-box button{border:0;background:none;color:#aaa;font-size:23px}.search-hint{color:#777;font-size:11px;margin-top:8px}
+.mic-btn{width:34px;height:34px;border:0;border-radius:50%;background:#1f1f26;color:#c9c9d2;display:grid;place-items:center;flex:0 0 auto;transition:.2s}
+.mic-btn:hover{background:#311018;color:#ff6677}
+.mic-btn.listening{background:var(--red);color:#fff;animation:micPulse 1.1s infinite}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 #e5092466}50%{box-shadow:0 0 0 8px #e5092400}}
 .content-section{padding-top:37px;scroll-margin-top:86px}.section-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:17px;gap:15px}.section-kicker{display:block;color:#e64b60;font-size:9px;font-weight:800;letter-spacing:2px;margin-bottom:6px}.section-heading h2{font-family:Manrope,sans-serif;font-size:clamp(19px,2vw,25px);letter-spacing:-.7px}.section-count{color:#888;font-size:11px}.rail-controls{display:flex;gap:7px}.rail-arrow{width:31px;height:31px;border-radius:50%;border:1px solid #37373e;background:#17171c;color:#eee;font-size:22px;line-height:1}.rail-arrow:hover{background:#34101a;border-color:#8d2435}
 .rail-wrap{position:relative}.poster-rail{display:flex;gap:15px;overflow-x:auto;scroll-behavior:smooth;padding:2px 2px 13px;scrollbar-width:none;overscroll-behavior-x:contain}.poster-rail::-webkit-scrollbar{display:none}
 .poster-card{position:relative;flex:0 0 clamp(130px,14vw,178px);min-width:0;text-align:left;border:0;background:transparent;color:#fff;cursor:pointer}
@@ -42,7 +46,6 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .poster-lang{position:absolute;left:7px;bottom:7px;max-width:calc(100% - 14px);padding:3px 7px;border-radius:4px;background:#09090bcc;color:#c9c9d2;font-size:8px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .poster-lang.hollywood-badge{background:linear-gradient(135deg,#2563eb,#1e40af);color:#fff}
 .poster-lang.dubbed-badge{background:linear-gradient(135deg,#9333ea,#6b21a8);color:#fff}
-/* Dual-tag row: English badge + Hindi Dubbed tag side by side at bottom-left */
 .poster-tags{position:absolute;left:7px;bottom:7px;right:7px;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 14px)}
 .poster-tags .poster-lang{position:static;left:auto;bottom:auto;max-width:100%}
 .watch-toggle{position:absolute;right:7px;top:7px;width:27px;height:27px;border-radius:50%;border:1px solid #ffffff60;background:#09090bd9;color:white;font-size:16px;line-height:1;z-index:2}.watch-toggle.saved{background:var(--red);border-color:var(--red)}
@@ -231,7 +234,19 @@ body, main, .page-width, .content-section, .section-heading,
     </section>
 
     <section class="search-panel page-width" id="searchPanel">
-      <div class="search-box"><span class="search-symbol">⌕</span><input id="searchInput" type="search" placeholder="Search movies, shows, genres..." autocomplete="off"><button id="clearSearch" aria-label="Clear search">×</button></div>
+      <div class="search-box">
+        <span class="search-symbol">⌕</span>
+        <input id="searchInput" type="search" placeholder="Search movies, shows, genres..." autocomplete="off">
+        <button id="micBtn" class="mic-btn" aria-label="Voice search" title="Voice search">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/>
+            <line x1="8" y1="23" x2="16" y2="23"/>
+          </svg>
+        </button>
+        <button id="clearSearch" aria-label="Clear search">×</button>
+      </div>
       <p class="search-hint">Search across Indian &amp; Hollywood movies and TV shows</p>
     </section>
 
@@ -241,6 +256,37 @@ body, main, .page-width, .content-section, .section-heading,
     </section>
 
     <div id="homeContent">
+      <!-- AUTO: Releasing Today / This Week — top pe automatically -->
+      <section class="content-section page-width" id="releasingNow" hidden>
+        <div class="section-heading">
+          <div><span class="section-kicker">🔥 OUT TODAY / THIS WEEK</span><h2>Releasing Now</h2></div>
+          <div class="rail-controls">
+            <button class="rail-arrow" data-scroll="releasingNowRail" aria-label="Scroll left">‹</button>
+            <button class="rail-arrow" data-scroll="releasingNowRail" data-dir="right" aria-label="Scroll right">›</button>
+          </div>
+        </div>
+        <div class="rail-wrap">
+          <div class="poster-rail" id="releasingNowRail"></div>
+        </div>
+      </section>
+
+      <!-- Latest Hindi Releases — single row rail -->
+      <section class="content-section page-width" id="hindiReleases">
+        <div class="section-heading">
+          <div><span class="section-kicker">NOW IN HINDI · INDIA</span><h2>Latest Hindi Releases</h2></div>
+          <div class="rail-controls">
+            <button class="rail-arrow" data-scroll="hindiReleasesRail" aria-label="Scroll left">‹</button>
+            <button class="rail-arrow" data-scroll="hindiReleasesRail" data-dir="right" aria-label="Scroll right">›</button>
+          </div>
+        </div>
+        <div class="rail-wrap">
+          <div class="poster-rail" id="hindiReleasesRail">
+            <div class="skeleton-card"></div><div class="skeleton-card"></div>
+            <div class="skeleton-card"></div><div class="skeleton-card"></div>
+          </div>
+        </div>
+      </section>
+
       <section class="content-section page-width" id="continueSection" hidden>
         <div class="section-heading"><div><span class="section-kicker">PICK UP WHERE YOU LEFT OFF</span><h2>Recently viewed</h2></div></div>
         <div class="rail-wrap"><div class="poster-rail" id="recentRail"></div></div>
@@ -468,10 +514,6 @@ function posterCard(item) {
   const isHollywood = item.__hollywood;
   const isDubbed = item.__dubbed;
 
-  /* Build the bottom-left tag row.
-     - Hollywood cards show English badge + Hindi Dubbed tag together.
-     - Hindi Dubbed section cards show just the Hindi Dubbed tag.
-     - Other cards show their language badge. */
   let tagsHtml = "";
   if (isHollywood) {
     tagsHtml = `<div class="poster-tags">
@@ -555,9 +597,23 @@ async function loadIndianDiscover(params, id, mediaType = "movie") {
   }
 }
 
-/* Hollywood (English) movies releasing in India.
-   These are foreign originals that release in Indian cinemas with Hindi dubbing,
-   so each card shows both the English badge and the Hindi Dubbed tag. */
+async function loadHindiReleases() {
+  const today = new Date().toISOString().slice(0, 10);
+  const from = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  try {
+    const data = await api(`/discover/movie?with_original_language=hi&region=IN&sort_by=primary_release_date.desc&include_adult=false&vote_count.gte=1&primary_release_date.gte=${from}&primary_release_date.lte=${today}`);
+    let items = (data.results || []).map(x => ({ ...x, media_type: "movie" })).filter(x => x.poster_path);
+    if (items.length) { renderRail("hindiReleasesRail", items); return; }
+    await loadIndianDiscover(
+      "with_original_language=hi&sort_by=popularity.desc&region=IN&include_adult=false",
+      "hindiReleasesRail", "movie"
+    );
+  } catch (err) {
+    const el = $("hindiReleasesRail");
+    if (el) el.innerHTML = `<p class="empty-note">${escapeHtml(err.message)}</p>`;
+  }
+}
+
 async function loadHollywoodIndia(id) {
   try {
     const data = await api(`/discover/movie?with_original_language=en&region=IN&sort_by=popularity.desc&include_adult=false&vote_count.gte=10`);
@@ -572,7 +628,6 @@ async function loadHollywoodIndia(id) {
   }
 }
 
-/* Dedicated Hindi Dubbed section: same foreign originals, tagged only "Hindi Dubbed". */
 async function loadHindiDubbed(id) {
   try {
     const data = await api(`/discover/movie?with_original_language=en&region=IN&sort_by=popularity.desc&include_adult=false&vote_count.gte=10`);
@@ -584,6 +639,59 @@ async function loadHindiDubbed(id) {
     const el = $(id);
     if (el) el.innerHTML = `<p class="empty-note">${escapeHtml(err.message)}</p>`;
     return [];
+  }
+}
+
+/* AUTO: Aaj release hone wali / is week release hone wali movies ko sabse upar dikhao. */
+async function loadReleasingNow() {
+  const today = new Date();
+  const todayISO = today.toISOString().slice(0, 10);
+  const weekEnd = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+
+  try {
+    const [indian, hollywood] = await Promise.all([
+      api(`/discover/movie?with_original_language=hi|ta|te|ml|kn|bn|mr|pa&region=IN&sort_by=primary_release_date.asc&include_adult=false&primary_release_date.gte=${todayISO}&primary_release_date.lte=${weekEnd}`),
+      api(`/discover/movie?with_original_language=en&region=IN&sort_by=primary_release_date.asc&include_adult=false&primary_release_date.gte=${todayISO}&primary_release_date.lte=${weekEnd}&vote_count.gte=1`)
+    ]);
+
+    const merged = [
+      ...(indian.results || []).map(x => ({ ...x, media_type: "movie" })),
+      ...(hollywood.results || []).map(x => ({ ...x, media_type: "movie", __hollywood: true }))
+    ];
+
+    const seen = new Set();
+    let items = merged.filter(x => {
+      if (!x.poster_path) return false;
+      if (seen.has(x.id)) return false;
+      seen.add(x.id);
+      return true;
+    });
+
+    items.sort((a, b) => {
+      const da = new Date(a.release_date || 0);
+      const db = new Date(b.release_date || 0);
+      const aToday = da.toDateString() === today.toDateString() ? 0 : 1;
+      const bToday = db.toDateString() === today.toDateString() ? 0 : 1;
+      if (aToday !== bToday) return aToday - bToday;
+      return da - db;
+    });
+
+    if (!items.length) {
+      $("releasingNow").hidden = true;
+      return;
+    }
+
+    $("releasingNow").hidden = false;
+    renderRail("releasingNowRail", items);
+
+    const todayMovies = items.filter(x => new Date(x.release_date || 0).toDateString() === today.toDateString());
+    if (todayMovies.length) {
+      const heroPool = todayMovies.filter(x => x.backdrop_path || x.poster_path);
+      if (heroPool.length) renderHero(heroPool);
+    }
+  } catch (err) {
+    console.error("loadReleasingNow failed:", err);
+    $("releasingNow").hidden = true;
   }
 }
 
@@ -894,6 +1002,35 @@ $("headerSearchBtn").addEventListener("click", openSearch);
 $("mobileSearchBtn").addEventListener("click", e => { e.preventDefault(); openSearch(); });
 $("profileBtn").addEventListener("click", () => scrollToSection("watchlist"));
 
+/* Voice search (mic SVG) */
+const micBtn = $("micBtn");
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (micBtn) {
+  if (!SpeechRecognition) {
+    micBtn.addEventListener("click", () => notify("Voice search is not supported on this browser."));
+  } else {
+    const recog = new SpeechRecognition();
+    recog.lang = "hi-IN";
+    recog.interimResults = false;
+    recog.maxAlternatives = 1;
+    recog.onstart = () => micBtn.classList.add("listening");
+    recog.onend = () => micBtn.classList.remove("listening");
+    recog.onerror = () => { micBtn.classList.remove("listening"); notify("Could not hear you. Try again."); };
+    recog.onresult = (e) => {
+      const text = (e.results[0][0].transcript || "").trim();
+      if (!text) return;
+      $("searchPanel").classList.add("open");
+      searchInput.value = text;
+      $("clearSearch").style.visibility = "visible";
+      runSearch(text);
+      setTimeout(() => searchInput.focus(), 100);
+    };
+    micBtn.addEventListener("click", () => {
+      try { recog.start(); } catch { recog.stop(); }
+    });
+  }
+}
+
 document.querySelectorAll("[data-scroll]").forEach(btn => btn.addEventListener("click", () => {
   const rail = $(btn.dataset.scroll);
   if (rail) rail.scrollBy({ left: btn.dataset.dir === "right" ? rail.clientWidth * .8 : -rail.clientWidth * .8, behavior:"smooth" });
@@ -936,14 +1073,14 @@ function setActiveNav(hashOverride) {
   let hash = (hashOverride || location.hash.replace("#", "") || "home");
   const navIds = ["home","trending","hollywood","hindiDubbedSection","movies","series","categories","watchlist"];
   if (!navIds.includes(hash)) {
-    if (["newReleases","topRated","upcoming"].includes(hash)) hash = "trending";
+    if (["newReleases","topRated","upcoming","hindiReleases","releasingNow"].includes(hash)) hash = "trending";
     else if (["genresSection"].includes(hash)) hash = "movies";
   }
   document.querySelectorAll(".nav-link").forEach(a => a.classList.toggle("active", a.dataset.navLink === hash));
   document.querySelectorAll(".mobile-nav-link[data-nav-link]").forEach(a => a.classList.toggle("active", a.dataset.navLink === hash));
 }
 
-const spySections = ["home","trending","newReleases","movies","hollywood","hindiDubbedSection","topRated","upcoming","series","categories","genresSection","watchlist"]
+const spySections = ["home","releasingNow","hindiReleases","trending","newReleases","movies","hollywood","hindiDubbedSection","topRated","upcoming","series","categories","genresSection","watchlist"]
   .map(id => document.getElementById(id)).filter(Boolean);
 function onScrollSpy() {
   const offset = getHeaderOffset() + 40;
@@ -968,7 +1105,7 @@ document.querySelectorAll("[data-quick]").forEach(btn => btn.addEventListener("c
   const mode = btn.dataset.quick;
   $("homeContent").hidden = false;
   $("searchResultsSection").hidden = true;
-  if (mode === "all") { scrollToSection("trending"); return; }
+  if (mode === "all") { scrollToSection("hindiReleases"); return; }
   if (mode === "trending") scrollToSection("trending");
   if (mode === "bollywood") { scrollToSection("categories"); await showCategory("bollywood"); }
   if (mode === "south") { scrollToSection("categories"); await showCategory("south"); }
@@ -988,7 +1125,6 @@ async function showCategory(catKey) {
   try {
     let items;
     if (catKey === "hollywood") {
-      // Hollywood category cards also get both English + Hindi Dubbed tags.
       const data = await api(`/discover/movie?with_original_language=en&region=IN&sort_by=popularity.desc&include_adult=false&vote_count.gte=10`);
       items = (data.results || []).map(x => ({ ...x, media_type: "movie", __hollywood: true })).filter(x => !isIndian(x));
     } else if (catKey === "hindiDubbed") {
@@ -1024,6 +1160,11 @@ document.querySelectorAll("[data-genre]").forEach(btn => btn.addEventListener("c
 async function startApp() {
   renderWatchlist();
   renderRecent();
+
+  /* AUTO: Releasing Today / This Week — sabse upar */
+  loadReleasingNow();
+
+  loadHindiReleases();
 
   const trending = await loadIndianDiscover(
     "with_original_language=hi|ta|te|ml|kn|bn|mr|pa&sort_by=popularity.desc&region=IN&include_adult=false",
