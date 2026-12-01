@@ -707,15 +707,71 @@ async function loadReleasingNow() {
 
     $("releasingNow").hidden = false;
     renderRail("releasingNowRail", items);
-
-    const todayMovies = items.filter(x => new Date(x.release_date || 0).toDateString() === today.toDateString());
-    if (todayMovies.length) {
-      const heroPool = todayMovies.filter(x => x.backdrop_path || x.poster_path);
-      if (heroPool.length) renderHero(heroPool);
-    }
   } catch (err) {
     console.error("loadReleasingNow failed:", err);
     $("releasingNow").hidden = true;
+  }
+}
+
+/* HERO SLIDER — sirf UPCOMING big movies + TODAY's release (King, Avengers Doomsday, etc.) */
+async function loadHeroFeatured(fallbackTrending) {
+  const now = new Date();
+  const todayISO = now.toISOString().slice(0, 10);
+  const next60ISO = new Date(Date.now() + 60 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+
+  try {
+    const [todayIndian, todayHW, upcomingIndian, upcomingHW, kingSearch, avengersSearch] = await Promise.all([
+      api(`/discover/movie?with_original_language=hi|ta|te|ml|kn|bn|mr|pa&region=IN&sort_by=popularity.desc&include_adult=false&primary_release_date.gte=${todayISO}&primary_release_date.lte=${todayISO}`).catch(() => ({ results: [] })),
+      api(`/discover/movie?with_original_language=en&region=IN&sort_by=popularity.desc&include_adult=false&primary_release_date.gte=${todayISO}&primary_release_date.lte=${todayISO}&vote_count.gte=1`).catch(() => ({ results: [] })),
+      api(`/discover/movie?with_original_language=hi|ta|te|ml|kn|bn|mr|pa&region=IN&sort_by=popularity.desc&include_adult=false&primary_release_date.gte=${todayISO}&primary_release_date.lte=${next60ISO}&vote_count.gte=5`).catch(() => ({ results: [] })),
+      api(`/discover/movie?with_original_language=en&region=IN&sort_by=popularity.desc&include_adult=false&primary_release_date.gte=${todayISO}&primary_release_date.lte=${next60ISO}&vote_count.gte=20`).catch(() => ({ results: [] })),
+      api(`/search/movie?query=King&include_adult=false&region=IN&year=2026`).catch(() => ({ results: [] })),
+      api(`/search/movie?query=Avengers%20Doomsday&include_adult=false&region=IN`).catch(() => ({ results: [] }))
+    ]);
+
+    const todayList = [];
+    const upList = [];
+    const seen = new Set();
+
+    const pushUnique = (list, arr) => arr.forEach(x => {
+      if (!x || !x.id || !x.poster_path) return;
+      if (seen.has(x.id)) return;
+      seen.add(x.id);
+      const rd = x.release_date || "";
+      if (rd === todayISO) list.push(x);
+      else if (rd && rd > todayISO) list.push(x);
+    });
+
+    pushUnique(todayList, [...(todayIndian.results || []), ...(todayHW.results || [])]);
+    pushUnique(upList, [
+      ...(upcomingIndian.results || []),
+      ...(upcomingHW.results || []),
+      ...(kingSearch.results || []),
+      ...(avengersSearch.results || [])
+    ]);
+
+    upList.sort((a, b) => Number(b.popularity || 0) - Number(a.popularity || 0));
+
+    const heroPool = [...todayList, ...upList].slice(0, 6).map(x => ({ ...x, media_type: "movie" }));
+
+    if (heroPool.length) {
+      renderHero(heroPool);
+      return;
+    }
+
+    if (fallbackTrending && fallbackTrending.length) {
+      renderHero(fallbackTrending.slice(0, 6));
+      return;
+    }
+
+    const data = await api("/discover/movie?with_original_language=hi|ta|te|ml|kn|bn|mr|pa&sort_by=popularity.desc&region=IN&include_adult=false");
+    const items = (data.results || []).map(x => ({ ...x, media_type:"movie" })).filter(isIndian);
+    renderHero(items);
+  } catch (err) {
+    console.error("loadHeroFeatured failed:", err);
+    if (fallbackTrending && fallbackTrending.length) {
+      renderHero(fallbackTrending.slice(0, 6));
+    }
   }
 }
 
@@ -1011,7 +1067,7 @@ async function runSearch(query) {
 }
 const searchInput = $("searchInput");
 searchInput.addEventListener("input", () => {
-  if (micFilling) return;  // mic se value set karte waqt skip
+  if (micFilling) return;
   clearTimeout(searchTimer);
   const value = searchInput.value.trim();
   $("clearSearch").style.visibility = value ? "visible" : "hidden";
@@ -1027,7 +1083,7 @@ $("headerSearchBtn").addEventListener("click", openSearch);
 $("mobileSearchBtn").addEventListener("click", e => { e.preventDefault(); openSearch(); });
 $("profileBtn").addEventListener("click", () => scrollToSection("watchlist"));
 
-/* Voice search (mic SVG) — FIXED */
+/* Voice search (mic SVG) */
 const micBtn = $("micBtn");
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -1259,16 +1315,8 @@ async function startApp() {
     "seriesRail", "tv"
   );
 
-  const heroPool = trending.length ? trending : [];
-  if (heroPool.length) {
-    renderHero(heroPool);
-  } else {
-    try {
-      const data = await api("/discover/movie?with_original_language=hi|ta|te|ml|kn|bn|mr|pa&sort_by=popularity.desc&region=IN&include_adult=false");
-      const items = (data.results || []).map(x => ({ ...x, media_type:"movie" })).filter(isIndian);
-      renderHero(items);
-    } catch {}
-  }
+  // HERO: sirf upcoming + today's release (King, Avengers: Doomsday, etc.)
+  await loadHeroFeatured(trending);
 
   if (location.hash) {
     const id = location.hash.replace("#","");
